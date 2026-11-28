@@ -31,7 +31,7 @@ import com.flashpoint.customer.ui.*
 @Composable
 fun ProductScreen(
     s: AppState, sellerUid: String, productId: String, onBack: () -> Unit, onSeller: (String) -> Unit,
-    onCart: () -> Unit, toast: (String) -> Unit,
+    onCart: () -> Unit, toast: (String) -> Unit, loadReviews: (String, String) -> Unit,
 ) {
     val p = s.products.firstOrNull { it.sellerUid == sellerUid && it.id == productId }
     Scaffold(topBar = {
@@ -63,6 +63,17 @@ fun ProductScreen(
                 if (p.categoryName.isNotBlank()) Text("Category: ${p.categoryName}", style = MaterialTheme.typography.bodySmall)
                 AssistChip({}, { Text(if (p.inStock) "In stock" else "Currently unavailable") })
                 if (p.description.isNotBlank()) Text(p.description)
+                LaunchedEffect(p.id) { loadReviews(p.sellerUid, p.id) }
+                val reviews = s.reviews["${p.sellerUid}/${p.id}"].orEmpty()
+                if (reviews.isEmpty()) Text("No reviews yet.", style = MaterialTheme.typography.bodySmall)
+                else Text("★ ${"%.1f".format(reviews.map { it.rating }.average())} (${reviews.size} review${if (reviews.size == 1) "" else "s"})",
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                reviews.take(10).forEach { r ->
+                    Column {
+                        Text("${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}  ${r.customerName}", style = MaterialTheme.typography.labelLarge)
+                        if (r.comment.isNotBlank()) Text(r.comment, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 p.variants.forEach { (attr, options) ->
                     Text(attr, style = MaterialTheme.typography.labelLarge)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -103,6 +103,16 @@ fun HomeScreen(
                                 items(latest.take(10)) { ProductCard(it, Modifier.width(160.dp)) { onProduct(it) } }
                             }
                         }
+                        val ordered = s.orders.flatMap { it.items }
+                        val orderedIds = ordered.map { it.productId }.toSet()
+                        val orderedCats = ordered.map { it.categoryId }.filter { it.isNotBlank() }.toSet()
+                        val recommended = s.products.filter { it.inStock && it.id !in orderedIds && it.categoryId in orderedCats }.take(10)
+                        val popular = s.products.filter { it.salesCount > 0 }.sortedByDescending { it.salesCount }.take(10)
+                        val weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+                        val recent = s.products.filter { it.createdAt > weekAgo }.sortedByDescending { it.createdAt }.take(10)
+                        if (recommended.isNotEmpty()) { item { SectionTitle("Recommended for you") }; item { ProductStrip(recommended, onProduct) } }
+                        if (popular.isNotEmpty()) { item { SectionTitle("Popular Products") }; item { ProductStrip(popular, onProduct) } }
+                        if (recent.isNotEmpty()) { item { SectionTitle("Recently Added") }; item { ProductStrip(recent, onProduct) } }
                         if (s.sellers.isNotEmpty()) {
                             item { SectionTitle("Featured Sellers") }
                             item { SellerRow(s.sellers.take(10), onSeller) }
@@ -115,6 +125,13 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProductStrip(list: List<Product>, onProduct: (Product) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(list) { ProductCard(it, Modifier.width(160.dp)) { onProduct(it) } }
     }
 }
 

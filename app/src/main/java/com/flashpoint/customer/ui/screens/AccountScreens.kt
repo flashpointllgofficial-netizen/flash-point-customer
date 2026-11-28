@@ -33,68 +33,8 @@ private val TIMELINE = listOf("PLACED", "ACCEPTED", "READY_FOR_PICKUP", "PICKED_
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OrdersScreen(s: AppState, onSignIn: () -> Unit, onReorder: (OrderInfo) -> Unit) {
-    var detail by remember { mutableStateOf<String?>(null) }
-    Scaffold(topBar = { TopAppBar(title = { Text("My orders") }) }) { pad ->
-        when {
-            s.user == null -> Column(Modifier.padding(pad).fillMaxSize().padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-                Text("Sign in to see and track your orders.")
-                Spacer(Modifier.height(12.dp))
-                Button(onSignIn) { Text("Sign in") }
-            }
-            s.orders.isEmpty() -> Box(Modifier.padding(pad)) { EmptyState("You have no orders yet.") }
-            else -> LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(s.orders, key = { it.id }) { o ->
-                    val seller = s.sellers.firstOrNull { it.uid == o.sellerUid }?.name.orEmpty()
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Order #${o.id}", style = MaterialTheme.typography.titleSmall)
-                            if (seller.isNotBlank()) Text("Seller: $seller", style = MaterialTheme.typography.bodySmall)
-                            o.items.forEach { Text("${it.qty} × ${it.name}${if (it.variant.isNotBlank()) " (${it.variant})" else ""}", style = MaterialTheme.typography.bodySmall) }
-                            Text("Total (COD): ${money(o.total)}")
-                            Text(stamp(o.createdAt), style = MaterialTheme.typography.labelSmall)
-                            AssistChip({}, { Text(o.status) })
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button({ detail = o.id }) { Text("Track & details") }
-                                OutlinedButton({ onReorder(o) }) { Text("Reorder") }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    val o = s.orders.firstOrNull { it.id == detail }
-    if (o != null) {
-        val ctx = LocalContext.current
-        val reached = TIMELINE.indexOf(o.status)
-        AlertDialog(
-            onDismissRequest = { detail = null },
-            title = { Text("Order #${o.id}") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (o.status == "CANCELLED") Text("This order was cancelled.", color = MaterialTheme.colorScheme.error)
-                    else TIMELINE.forEachIndexed { i, st ->
-                        Text("${if (i <= reached) "●" else "○"}  ${st.replace('_', ' ')}",
-                            fontWeight = if (i == reached) FontWeight.Bold else FontWeight.Normal)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text("Delivery address: ${o.address}", style = MaterialTheme.typography.bodySmall)
-                    Text("Delivery charge: ${money(o.deliveryCharge)}", style = MaterialTheme.typography.bodySmall)
-                    if (o.deliveryName.isNotBlank()) Text("Delivery partner: ${o.deliveryName} ${o.deliveryPhone}", style = MaterialTheme.typography.bodySmall)
-                    if (o.deliveredAt > 0) Text("Delivered: ${stamp(o.deliveredAt)}", style = MaterialTheme.typography.bodySmall)
-                    if (o.locationLink.isNotBlank()) TextButton({ openUrl(ctx, o.locationLink) }) { Text("Open delivery location") }
-                }
-            },
-            confirmButton = { TextButton({ detail = null }) { Text("Close") } },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun ProfileScreen(
-    s: AppState, onSignIn: () -> Unit, onSignUp: () -> Unit, onNotifications: () -> Unit, onOrders: () -> Unit,
+    s: AppState, onSignIn: () -> Unit, onSignUp: () -> Unit, onNotifications: () -> Unit, onOrders: () -> Unit, onRequests: () -> Unit,
     onSave: (String, String, String) -> Unit, onLogout: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -125,6 +65,7 @@ fun ProfileScreen(
                 Text("Address: ${s.profile.address.ifBlank { "-" }}")
                 Button({ edit = true }, Modifier.fillMaxWidth()) { Text("Edit profile") }
                 OutlinedButton(onOrders, Modifier.fillMaxWidth()) { Text("My orders") }
+                OutlinedButton(onRequests, Modifier.fillMaxWidth()) { Text("Return & Exchange history") }
                 OutlinedButton(onNotifications, Modifier.fillMaxWidth()) { Text("Notifications${if (s.unread > 0) " (${s.unread})" else ""}") }
             }
             HorizontalDivider()

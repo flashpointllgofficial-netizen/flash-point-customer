@@ -50,7 +50,7 @@ class CatalogRepository {
         }.filterValues { it.isNotEmpty() }
         return Product(p.key.orEmpty(), sellerUid, sellerName, p.s("name"), p.s("description"), p.d("price"),
             p.s("categoryId"), p.s("categoryName"), images, p.child("available").value == true,
-            p.n("stock"), variants, p.n("createdAt"))
+            p.n("stock"), variants, p.n("createdAt"), p.n("salesCount"))
     }
 
     fun banners(): Flow<List<BannerInfo>> = callbackFlow {

@@ -27,7 +27,8 @@ class FcmService : FirebaseMessagingService() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val pi = PendingIntent.getActivity(this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("screen", message.data["screen"]),
             PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, "default")
             .setSmallIcon(android.R.drawable.stat_notify_chat)

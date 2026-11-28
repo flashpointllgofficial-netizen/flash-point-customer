@@ -28,6 +28,8 @@ data class AppState(
     val settings: AppSettings = AppSettings(),
     val orders: List<OrderInfo> = emptyList(),
     val notifications: List<NotificationInfo> = emptyList(),
+    val requests: List<ReturnRequest> = emptyList(),
+    val reviews: Map<String, List<ReviewInfo>> = emptyMap(),
     val authLoading: Boolean = false,
     val authError: String? = null,
     val busy: Boolean = false,
@@ -42,6 +44,8 @@ class AppViewModel : ViewModel() {
     private val catalogRepo = CatalogRepository()
     private val orderRepo = OrderRepository()
     private val notifRepo = NotificationRepository()
+    private val returnRepo = ReturnRepository()
+    private val reviewRepo = ReviewRepository()
 
     private val _state = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = _state
@@ -65,13 +69,14 @@ class AppViewModel : ViewModel() {
     private fun onUser(u: FirebaseUser?) {
         userJobs.forEach { it.cancel() }; userJobs.clear()
         if (u == null) {
-            _state.update { it.copy(user = null, profile = Profile(), orders = emptyList(), notifications = emptyList()) }
+            _state.update { it.copy(user = null, profile = Profile(), orders = emptyList(), notifications = emptyList(), requests = emptyList()) }
             return
         }
         _state.update { it.copy(user = UserInfo(u.uid, u.email.orEmpty())) }
         userJobs += viewModelScope.launch { authRepo.profile(u.uid).catch { }.collect { p -> _state.update { it.copy(profile = p) } } }
         userJobs += viewModelScope.launch { orderRepo.orders(u.uid).catch { }.collect { o -> _state.update { it.copy(orders = o) } } }
         userJobs += viewModelScope.launch { notifRepo.notifications(u.uid).catch { }.collect { n -> _state.update { it.copy(notifications = n) } } }
+        userJobs += viewModelScope.launch { returnRepo.requests(u.uid).catch { }.collect { r -> _state.update { it.copy(requests = r) } } }
         FirebaseMessaging.getInstance().token.addOnSuccessListener { t ->
             Db.db.getReference("customers/${u.uid}/fcmTokens/$t").setValue(true)
         }
@@ -152,6 +157,45 @@ class AppViewModel : ViewModel() {
         val seller = _state.value.sellers.firstOrNull { it.uid == o.sellerUid }?.name.orEmpty()
         o.items.forEach { CartStore.add(CartLine(it.productId, o.sellerUid, seller, it.name, it.price, it.image, it.categoryId, it.variant, it.qty)) }
         toast("Items added to your cart.")
+    }
+
+    fun submitRequest(o: OrderInfo, item: OrderLine, type: String, reason: String, requestedVariant: String, onSuccess: () -> Unit) {
+        val st = _state.value
+        val uid = st.user?.uid ?: return
+        if (st.requests.any { it.orderId == o.id && it.orderItemId == item.itemId && !it.isTerminal }) {
+            toast("You already have an active request for this item."); return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            try {
+                returnRepo.submit(uid, o, item, type, reason, requestedVariant)
+                toast("Request submitted. You can track it here.")
+                onSuccess()
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { toast(e.toUserMessage()) }
+            finally { _state.update { it.copy(busy = false) } }
+        }
+    }
+
+    fun submitReview(o: OrderInfo, item: OrderLine, rating: Int, comment: String) {
+        val uid = _state.value.user?.uid ?: return
+        val name = _state.value.profile.name.ifBlank { "Customer" }
+        viewModelScope.launch {
+            try {
+                reviewRepo.submit(uid, name, o, item, rating, comment)
+                loadReviews(o.sellerUid, item.productId)
+                toast("Thanks for your review!")
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { toast(e.toUserMessage()) }
+        }
+    }
+
+    fun loadReviews(sellerUid: String, productId: String) {
+        viewModelScope.launch {
+            runCatching { reviewRepo.reviews(sellerUid, productId) }.onSuccess { list ->
+                _state.update { it.copy(reviews = it.reviews + ("$sellerUid/$productId" to list)) }
+            }
+        }
     }
 
     fun markRead(n: NotificationInfo) {

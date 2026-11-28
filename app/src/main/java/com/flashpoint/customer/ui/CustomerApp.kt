@@ -25,7 +25,7 @@ import com.flashpoint.customer.core.BannerInfo
 import com.flashpoint.customer.ui.screens.*
 
 @Composable
-fun CustomerApp(vm: AppViewModel = viewModel()) {
+fun CustomerApp(vm: AppViewModel = viewModel(), startScreen: String? = null, onStartHandled: () -> Unit = {}) {
     val s by vm.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
@@ -35,6 +35,15 @@ fun CustomerApp(vm: AppViewModel = viewModel()) {
     var categoryArg by rememberSaveable { mutableStateOf("All") }
 
     LaunchedEffect(s.message) { s.message?.let { snack.showSnackbar(it); vm.messageShown() } }
+    LaunchedEffect(startScreen) {
+        when (startScreen) {
+            "orders" -> tab = 2
+            "notifications" -> nav.navigate("notifications")
+            "requests" -> nav.navigate("requests")
+            else -> return@LaunchedEffect
+        }
+        onStartHandled()
+    }
 
     fun openProduct(sellerUid: String, id: String) = nav.navigate("product/$sellerUid/$id")
     fun openBanner(b: BannerInfo) {
@@ -57,7 +66,7 @@ fun CustomerApp(vm: AppViewModel = viewModel()) {
                 }
                 composable("product/{sellerUid}/{productId}") { e ->
                     ProductScreen(s, e.arguments?.getString("sellerUid").orEmpty(), e.arguments?.getString("productId").orEmpty(),
-                        { nav.popBackStack() }, { nav.navigate("seller/$it") }, { nav.navigate("cart") }, vm::toast)
+                        { nav.popBackStack() }, { nav.navigate("seller/$it") }, { nav.navigate("cart") }, vm::toast, vm::loadReviews)
                 }
                 composable("seller/{uid}") { e ->
                     SellerScreen(s, e.arguments?.getString("uid").orEmpty(), { nav.popBackStack() }) { openProduct(it.sellerUid, it.id) }
@@ -70,6 +79,7 @@ fun CustomerApp(vm: AppViewModel = viewModel()) {
                     CheckoutScreen(s, { nav.popBackStack() }, vm::placeOrder) { tab = 2; nav.popBackStack("main", false) }
                 }
                 composable("notifications") { NotificationsScreen(s, { nav.popBackStack() }, vm::markRead) }
+                composable("requests") { RequestsScreen(s) { nav.popBackStack() } }
                 composable("login") { AuthRoute(false, nav, vm) }
                 composable("register") { AuthRoute(true, nav, vm) }
             }
@@ -112,9 +122,11 @@ private fun MainScreen(
                 0 -> HomeScreen(s, open, { nav.navigate("seller/$it") }, { nav.navigate("cart") },
                     { if (s.user == null) nav.navigate("login") else nav.navigate("notifications") }, vm::refreshCatalog, onBanner)
                 1 -> key(categoryArg) { CategoriesScreen(s, open, vm::refreshCatalog, categoryArg) }
-                2 -> OrdersScreen(s, { nav.navigate("login") }, vm::reorder)
+                2 -> OrdersScreen(s, { nav.navigate("login") }, vm::reorder,
+                    onRequest = { o, i, t, r, v -> vm.submitRequest(o, i, t, r, v) { nav.navigate("requests") } },
+                    onReview = vm::submitReview)
                 else -> ProfileScreen(s, { nav.navigate("login") }, { nav.navigate("register") },
-                    { nav.navigate("notifications") }, { onTab(2) }, vm::saveProfile, { vm.signOut(ctx) })
+                    { nav.navigate("notifications") }, { onTab(2) }, { nav.navigate("requests") }, vm::saveProfile, { vm.signOut(ctx) })
             }
         }
     }
