@@ -96,7 +96,7 @@ private fun MainScreen(
     val s by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     Scaffold(
-        contentWindowInsets = WindowInsets(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar {
                 listOf("Home" to Icons.Default.Home, "Categories" to Icons.Default.Category,
