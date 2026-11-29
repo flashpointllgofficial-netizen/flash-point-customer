@@ -108,7 +108,7 @@ private fun MainScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
                 listOf("Home" to Icons.Default.Home, "Categories" to Icons.Default.Category,
                     "Orders" to Icons.Default.ShoppingBag, "Profile" to Icons.Default.Person).forEachIndexed { i, (label, icon) ->
                     NavigationBarItem(tab == i, { onTab(i) }, { Icon(icon, label) }, label = { Text(label) })

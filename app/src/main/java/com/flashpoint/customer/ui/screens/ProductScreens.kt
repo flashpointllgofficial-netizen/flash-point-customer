@@ -58,8 +58,10 @@ fun ProductScreen(
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(p.name, style = MaterialTheme.typography.headlineSmall)
                 Text(money(p.price), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                Text("Sold by ${p.sellerName.ifBlank { "Seller" }}", Modifier.clickable { onSeller(p.sellerUid) },
-                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.clickable { onSeller(p.sellerUid) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SellerAvatar(s.sellers.firstOrNull { it.uid == p.sellerUid }?.imageUrl.orEmpty(), p.sellerName, 28.dp)
+                    Text("Sold by ${p.sellerName.ifBlank { "Seller" }}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                }
                 if (p.categoryName.isNotBlank()) Text("Category: ${p.categoryName}", style = MaterialTheme.typography.bodySmall)
                 AssistChip({}, { Text(if (p.inStock) "In stock" else "Currently unavailable") })
                 if (p.description.isNotBlank()) Text(p.description)
@@ -115,6 +117,7 @@ fun SellerScreen(s: AppState, uid: String, onBack: () -> Unit, onProduct: (Produ
         LazyColumn(Modifier.padding(pad).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SellerAvatar(seller.imageUrl, seller.name, 88.dp)
                     Text(seller.name, style = MaterialTheme.typography.headlineSmall)
                     if (seller.category.isNotBlank()) Text(seller.category)
                     if (seller.description.isNotBlank()) Text(seller.description)

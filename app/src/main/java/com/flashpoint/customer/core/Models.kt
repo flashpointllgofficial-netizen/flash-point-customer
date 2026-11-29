@@ -2,7 +2,7 @@ package com.flashpoint.customer.core
 
 data class SellerInfo(
     val uid: String, val name: String, val category: String, val description: String,
-    val address: String, val hours: String,
+    val address: String, val hours: String, val imageUrl: String = "",
 )
 
 data class Product(

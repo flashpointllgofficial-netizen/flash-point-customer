@@ -32,7 +32,7 @@ class CatalogRepository {
                 runCatching {
                     val sd = db.getReference("sellers/$id").get().await()
                     val seller = SellerInfo(id, sd.s("name"), sd.s("category"), sd.s("description"), sd.s("address"),
-                        listOf(sd.s("openingHours"), sd.s("closingHours")).filter { it.isNotBlank() }.joinToString(" - "))
+                        listOf(sd.s("openingHours"), sd.s("closingHours")).filter { it.isNotBlank() }.joinToString(" - "), sd.s("profileImage"))
                     val products = db.getReference("products/$id").get().await().children.map { parseProduct(id, seller.name, it) }
                     seller to products
                 }.getOrNull()

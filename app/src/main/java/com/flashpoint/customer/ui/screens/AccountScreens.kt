@@ -44,7 +44,6 @@ fun ProfileScreen(
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (s.user == null) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Logo(Modifier.size(100.dp))
                     Text("Welcome to FLASH POINT", style = MaterialTheme.typography.titleLarge)
                     Text("New to FLASH POINT?")
                     Button(onSignUp, Modifier.fillMaxWidth()) { Text("Sign Up") }

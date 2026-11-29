@@ -47,7 +47,7 @@ fun HomeScreen(
     val cart by CartStore.lines.collectAsStateWithLifecycle()
 
     Scaffold(topBar = {
-        TopAppBar(title = { Logo(Modifier.height(34.dp)) }, actions = {
+        TopAppBar(title = { Text("flashpoint", fontWeight = androidx.compose.ui.text.font.FontWeight.Black, color = MaterialTheme.colorScheme.primary) }, actions = {
             IconButton(onNotifications) {
                 BadgedBox(badge = { if (s.unread > 0) Badge { Text("${s.unread}") } }) { Icon(Icons.Default.Notifications, "Notifications") }
             }
@@ -142,11 +142,14 @@ fun SectionTitle(text: String) = Text(text, Modifier.padding(horizontal = 16.dp)
 private fun SellerRow(list: List<com.flashpoint.customer.core.SellerInfo>, onSeller: (String) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(list) { sl ->
-            Card(Modifier.width(180.dp).clickable { onSeller(sl.uid) }, shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(sl.name.ifBlank { "Seller" }, style = MaterialTheme.typography.titleSmall)
-                    Text(sl.category.ifBlank { "-" }, style = MaterialTheme.typography.bodySmall)
-                    if (sl.hours.isNotBlank()) Text(sl.hours, style = MaterialTheme.typography.labelSmall)
+            Card(Modifier.width(220.dp).clickable { onSeller(sl.uid) }, shape = RoundedCornerShape(16.dp)) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SellerAvatar(sl.imageUrl, sl.name, 44.dp)
+                    Column {
+                        Text(sl.name.ifBlank { "Seller" }, style = MaterialTheme.typography.titleSmall)
+                        Text(sl.category.ifBlank { "-" }, style = MaterialTheme.typography.bodySmall)
+                        if (sl.hours.isNotBlank()) Text(sl.hours, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }

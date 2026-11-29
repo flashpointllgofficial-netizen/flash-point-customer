@@ -18,6 +18,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.flashpoint.customer.AppState
+import com.flashpoint.customer.ui.GoogleButton
+import com.flashpoint.customer.ui.OrDivider
 import com.flashpoint.customer.ui.theme.Logo
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,8 +42,13 @@ fun AuthScreen(
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Logo(Modifier.size(110.dp))
             Text(if (register) "Welcome to FLASH POINT" else "Welcome back", style = MaterialTheme.typography.titleLarge)
+
+            // 1st option: Google
+            GoogleButton({ onGoogle(ctx) }, enabled = !s.authLoading)
+            OrDivider()
+
+            // 2nd option: email and password
             if (register) {
                 OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Full name") }, singleLine = true)
                 OutlinedTextField(phone, { phone = it }, Modifier.fillMaxWidth(), label = { Text("Phone") }, singleLine = true,
@@ -61,10 +68,7 @@ fun AuthScreen(
             Button({ if (register) onRegister(name, email, phone, password) else onLogin(email, password) },
                 Modifier.fillMaxWidth().height(52.dp), enabled = !s.authLoading) {
                 if (s.authLoading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                else Text(if (register) "Sign up" else "Sign in")
-            }
-            OutlinedButton({ onGoogle(ctx) }, Modifier.fillMaxWidth().height(52.dp), enabled = !s.authLoading) {
-                Text("Continue with Google")
+                else Text(if (register) "Continue with email" else "Sign in with email")
             }
             TextButton(onSwitch) {
                 Text(if (register) "Already have an account? Sign in" else "New to FLASH POINT? Sign up")
