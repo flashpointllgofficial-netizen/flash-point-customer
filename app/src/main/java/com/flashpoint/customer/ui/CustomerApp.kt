@@ -80,6 +80,7 @@ fun CustomerApp(vm: AppViewModel = viewModel(), startScreen: String? = null, onS
                 }
                 composable("notifications") { NotificationsScreen(s, { nav.popBackStack() }, vm::markRead) }
                 composable("requests") { RequestsScreen(s) { nav.popBackStack() } }
+                composable("policy/{id}") { e -> PolicyScreen(e.arguments?.getString("id").orEmpty()) { nav.popBackStack() } }
                 composable("login") { AuthRoute(false, nav, vm) }
                 composable("register") { AuthRoute(true, nav, vm) }
             }
@@ -95,7 +96,7 @@ private fun AuthRoute(register: Boolean, nav: NavHostController, vm: AppViewMode
     LaunchedEffect(s.user) { if (s.user != null) nav.popBackStack() }
     AuthScreen(register, s, { nav.popBackStack() },
         { nav.navigate(if (register) "login" else "register") { popUpTo(if (register) "register" else "login") { inclusive = true } } },
-        vm::signIn, vm::register, vm::google)
+        vm::signIn, vm::register, vm::google, { nav.navigate("policy/$it") })
 }
 
 @Composable
@@ -126,7 +127,7 @@ private fun MainScreen(
                     onRequest = { o, i, t, r, v -> vm.submitRequest(o, i, t, r, v) { nav.navigate("requests") } },
                     onReview = vm::submitReview)
                 else -> ProfileScreen(s, { nav.navigate("login") }, { nav.navigate("register") },
-                    { nav.navigate("notifications") }, { onTab(2) }, { nav.navigate("requests") }, vm::saveProfile, { vm.signOut(ctx) })
+                    { nav.navigate("notifications") }, { onTab(2) }, { nav.navigate("requests") }, vm::saveProfile, { vm.signOut(ctx) }, { nav.navigate("policy/$it") })
             }
         }
     }

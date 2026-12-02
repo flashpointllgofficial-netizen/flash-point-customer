@@ -35,7 +35,7 @@ private val TIMELINE = listOf("PLACED", "ACCEPTED", "READY_FOR_PICKUP", "PICKED_
 @Composable
 fun ProfileScreen(
     s: AppState, onSignIn: () -> Unit, onSignUp: () -> Unit, onNotifications: () -> Unit, onOrders: () -> Unit, onRequests: () -> Unit,
-    onSave: (String, String, String) -> Unit, onLogout: () -> Unit,
+    onSave: (String, String, String) -> Unit, onLogout: () -> Unit, onPolicy: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
     var edit by remember { mutableStateOf(false) }
@@ -68,9 +68,8 @@ fun ProfileScreen(
                 OutlinedButton(onNotifications, Modifier.fillMaxWidth()) { Text("Notifications${if (s.unread > 0) " (${s.unread})" else ""}") }
             }
             HorizontalDivider()
-            listOf("Privacy Policy" to "https://privacy.flashpoint.online", "Refund Policy" to "https://refund.flashpoint.online",
-                "Exchange Policy" to "https://exchange.flashpoint.online", "About Us" to "https://aboutus.flashpoint.online").forEach { (l, u) ->
-                Text(l, Modifier.fillMaxWidth().clickable { openUrl(ctx, u) }.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.primary)
+            listOf(Policies.PRIVACY, Policies.TERMS, Policies.RETURN, Policies.REFUND, Policies.ABOUT).forEach { id ->
+                Text(Policies.title(id), Modifier.fillMaxWidth().clickable { onPolicy(id) }.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.primary)
             }
             if (s.user != null) {
                 HorizontalDivider()
